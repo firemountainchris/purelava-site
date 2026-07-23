@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Caldavera - AI governance review</title>
+<meta name="description" content="Caldavera reviews your AI systems clause by clause against the frameworks you choose, and returns plain findings. No compliance score. Your data never leaves your tenant.">
+<style>
+  /* Caldavera brand tokens, dark-mode values as default (caldavera.ai/styles.css) */
+  :root {
+    --ink:#E8F1F6; --ink-2:#9FB6C1; --navy:#003452; --navy-deep:#00263D;
+    --canvas:#03202F; --surface:#072B3E;
+    --line:rgba(232,241,246,.14); --line-2:rgba(232,241,246,.09);
+    --orange:#E06A2B; --orange-hover:#CF5D22; --orange-text:#F08A50; --orange-tint:rgba(224,106,43,.16);
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);
+    --shadow-lg:0 1px 3px rgba(0,0,0,.35),0 24px 60px rgba(0,0,0,.45);
+    --r-sm:10px; --r:12px; --r-card:16px; --r-xl:20px; --r-pill:999px;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,monospace;
+    --grad-hero:linear-gradient(155deg,#003453 0%,#012A42 48%,#001526 100%);
+    --grad-flame:linear-gradient(90deg,#FFB94A,#FF8700,#EC2600);
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--canvas); color:var(--ink); font-family:var(--sans); font-size:16px; line-height:1.55; -webkit-font-smoothing:antialiased; }
+  a { color:inherit; text-decoration:none; }
+  .wrap { max-width:1020px; margin:0 auto; padding:0 28px; }
+  .wm { font-weight:800; letter-spacing:-.02em; }
+  .dot { color:var(--orange); }
+  .eyebrow { font-size:12px; letter-spacing:.14em; text-transform:uppercase; font-weight:700; color:var(--orange-text); margin:0 0 16px; }
+  .btn { display:inline-flex; align-items:center; gap:8px; font:inherit; font-weight:650; font-size:14.5px; border-radius:var(--r); padding:11px 20px; border:1px solid transparent; }
+  .btn.primary { background:var(--orange); color:#fff; box-shadow:0 0 24px rgba(224,106,43,.35); }
+  .btn.primary:hover { background:var(--orange-hover); }
+  .btn.ghost { background:transparent; border-color:var(--line); color:var(--ink); }
+  .btn.ghost:hover { border-color:var(--ink-2); }
+  .site-header { position:sticky; top:0; z-index:20; background:rgba(3,32,47,.82); backdrop-filter:blur(10px); border-bottom:1px solid var(--line); }
+  .nav { display:flex; align-items:center; gap:32px; height:76px; }
+  .nav .brand { font-size:20px; color:#fff; }
+  .nav .logo { display:block; height:46px; width:auto; }
+  .brandbar { display:flex; align-items:center; gap:16px; }
+  .brand-sub { font-size:16px; color:#fff; padding:8px 16px; border:1px solid var(--line); border-radius:var(--r); }
+  .brand-sub:hover { border-color:var(--ink-2); }
+  .nav nav { margin-left:auto; }
+  .nav ul { display:flex; gap:26px; list-style:none; margin:0; padding:0; font-size:14.5px; color:var(--ink-2); }
+  .nav ul a:hover { color:#fff; }
+  /* Molten hero */
+  .hero-lite { position:relative; padding:72px 0 64px; background:var(--grad-hero); overflow:hidden; }
+  .hero-lite::after { content:""; position:absolute; right:-160px; top:-140px; width:560px; height:560px; border-radius:50%;
+    background:radial-gradient(circle at 40% 40%,rgba(255,135,0,.28),rgba(236,38,0,0) 62%); pointer-events:none; }
+  .hero-lite::before { content:""; position:absolute; left:0; right:0; bottom:0; height:1px; background:var(--grad-flame); opacity:.55; }
+  .hero-lite .wrap { position:relative; z-index:2; }
+  .flameline { width:64px; height:4px; border-radius:3px; background:var(--grad-flame); margin:0 0 22px; box-shadow:0 0 18px rgba(255,135,0,.5); }
+  .hero-lite h1 { font-size:clamp(32px,4.6vw,48px); font-weight:800; letter-spacing:-.03em; line-height:1.05; margin:0 0 18px; max-width:720px; color:#fff; }
+  .hero-lite .lead { font-size:17px; color:var(--ink-2); max-width:600px; margin:0; }
+  .hero-lite .lead b { color:#fff; font-weight:650; }
+  /* Report specimen, dark */
+  .specimen-band { padding:0 0 72px; margin-top:-34px; position:relative; z-index:3; }
+  .report { max-width:900px; margin:0 auto; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-xl); box-shadow:var(--shadow-lg); overflow:hidden; }
+  .report .rhead { display:flex; align-items:center; gap:14px; padding:18px 26px; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .report .rhead .brand { font-size:16px; color:#fff; }
+  .report .rhead .meta { margin-left:auto; font-family:var(--mono); font-size:12px; color:var(--ink-2); text-align:right; }
+  .report .rtitle { padding:24px 26px 6px; }
+  .report .rtitle .k { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--orange-text); font-weight:700; }
+  .report .rtitle h3 { font-size:24px; font-weight:800; letter-spacing:-.02em; margin:8px 0 4px; color:#fff; }
+  .report .rtitle p { margin:0; color:var(--ink-2); font-size:14px; }
+  .rows { padding:6px 0; }
+  .rrow { display:grid; grid-template-columns:90px 1fr 150px; gap:16px; align-items:center; padding:14px 26px; border-top:1px solid var(--line); }
+  .rrow .cl { font-family:var(--mono); font-size:12px; color:var(--ink-2); }
+  .rrow .obs h4 { margin:0 0 3px; font-size:14.5px; font-weight:650; color:#fff; }
+  .rrow .obs p { margin:0; font-size:13px; color:var(--ink-2); }
+  .state { justify-self:end; font-size:11.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; border-radius:var(--r-pill); padding:4px 12px; white-space:nowrap; }
+  .state.ok { color:var(--ink-2); background:rgba(232,241,246,.08); }
+  .state.attn { color:var(--orange-text); background:var(--orange-tint); }
+  .rfoot { padding:16px 26px; font-size:12.5px; color:var(--ink-2); display:flex; align-items:center; gap:9px; border-top:1px solid var(--line); }
+  .rfoot .dm { width:7px; height:7px; border-radius:50%; background:var(--orange); box-shadow:0 0 10px rgba(224,106,43,.9); flex:none; }
+  .specimen-note { text-align:center; font-size:13px; color:var(--ink-2); margin:18px auto 0; max-width:520px; }
+  .band { padding:72px 0; }
+  .callout { background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--orange); border-radius:var(--r-card); box-shadow:var(--shadow); padding:30px 32px; max-width:780px; }
+  .callout p { margin:0; font-size:19px; line-height:1.5; }
+  .callout p b { font-weight:700; color:#fff; }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-card); box-shadow:var(--shadow); padding:26px 24px; }
+  .card h3 { font-size:18px; font-weight:700; margin:0 0 8px; color:#fff; }
+  .card p { margin:0 0 12px; font-size:14.5px; color:var(--ink-2); }
+  .card a { font-weight:650; font-size:14px; color:var(--orange-text); }
+  .cta-band { position:relative; text-align:center; padding:80px 0; background:var(--grad-hero); overflow:hidden; }
+  .cta-band::before { content:""; position:absolute; left:0; right:0; top:0; height:1px; background:var(--grad-flame); opacity:.55; }
+  .cta-band h2 { font-size:clamp(28px,3.6vw,36px); font-weight:800; letter-spacing:-.02em; margin:0 0 14px; color:#fff; }
+  .cta-band p { color:var(--ink-2); font-size:17px; margin:0 auto 26px; max-width:520px; }
+  .site-footer { border-top:1px solid var(--line); padding:36px 0; background:var(--navy-deep); }
+  .site-footer .wrap { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  .site-footer .brand { font-size:15px; color:#fff; }
+  .site-footer nav ul { display:flex; gap:22px; list-style:none; margin:0; padding:0; font-size:13.5px; color:var(--ink-2); }
+  .site-footer .pl { margin-left:auto; }
+  .site-footer .badge { display:block; height:40px; width:auto; }
+  .site-footer .legal { width:100%; font-size:12px; color:var(--ink-2); opacity:.8; margin-top:6px; }
+  @media (max-width:860px) { .cards { grid-template-columns:1fr; } .rrow { grid-template-columns:1fr; gap:6px; } .state { justify-self:start; } .specimen-band { margin-top:0; padding-top:34px; } }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap nav">
+    <div class="brandbar">
+      <a class="brand" href="index.html"><img class="logo" src="purelava.svg" alt="PureLava"></a>
+      <a class="brand-sub wm" href="caldavera.html" aria-current="page">Caldavera<span class="dot">.</span></a>
+    </div>
+    <nav><ul>
+      <li><a href="#partners">For partners</a></li>
+    </ul></nav>
+    <a class="btn primary" href="index.html#contact">Request access</a>
+  </div>
+</header>
+
+<section class="hero-lite">
+  <div class="wrap">
+    <div class="flameline"></div>
+    <p class="eyebrow">AI governance review</p>
+    <h1>Your AI is live. Your governance should be too.</h1>
+    <p class="lead">Caldavera reviews every system against the frameworks you choose and returns findings, clause by clause. <b>No score to argue with. Nothing leaves your tenant.</b></p>
+  </div>
+</section>
+
+<section class="specimen-band">
+  <div class="wrap">
+    <div class="report">
+      <div class="rhead">
+        <span class="brand wm">Caldavera<span class="dot">.</span></span>
+        <span class="meta">ISO/IEC 42001 &middot; conformity review<br>reviewed by Pliny &middot; signed off by your firm</span>
+      </div>
+      <div class="rtitle">
+        <span class="k">Findings, clause by clause</span>
+        <h3>AI management system review</h3>
+        <p>What conforms, what needs attention, and the evidence behind each.</p>
+      </div>
+      <div class="rows">
+        <div class="rrow">
+          <span class="cl">A.6.2.4</span>
+          <div class="obs"><h4>AI system verification and validation</h4><p>Outputs are reviewed by a designated approver before release; the procedure is not documented.</p></div>
+          <span class="state attn">Needs attention</span>
+        </div>
+        <div class="rrow">
+          <span class="cl">A.5.2</span>
+          <div class="obs"><h4>AI policy</h4><p>Policy exists, is current, and is communicated. Evidence attached.</p></div>
+          <span class="state ok">Conforms</span>
+        </div>
+        <div class="rrow">
+          <span class="cl">A.4.3</span>
+          <div class="obs"><h4>Resources for AI systems</h4><p>Model inventory is partial; two production systems are unregistered.</p></div>
+          <span class="state attn">Needs attention</span>
+        </div>
+      </div>
+      <div class="rfoot"><span class="dm"></span> The review does not end at delivery. It keeps watching, so nothing waits for the next audit to surface.</div>
+    </div>
+    <p class="specimen-note">A finding, not a grade. The output of a review is the work, already written down.</p>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0;">
+  <div class="wrap">
+    <p class="eyebrow">Why Caldavera never returns a compliance score</p>
+    <div class="callout">
+      <p>A score tells you how you did on a test. A <b>finding</b> tells you what to fix.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="partners" style="padding-top:0;">
+  <div class="wrap">
+    <div class="cards">
+      <div class="card">
+        <h3>For consulting partners</h3>
+        <p>Run governance assessments for your clients on Caldavera. Partner-led, and deliberately quiet about it.</p>
+        <a href="index.html#contact">For partners &#8594;</a>
+      </div>
+      <div class="card">
+        <h3>For the organisations assessed</h3>
+        <p>A review you can read and act on, not a certificate to file, inside an environment you control.</p>
+        <a href="index.html#contact">Request access &#8594;</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-band">
+  <div class="wrap">
+    <h2>See where your AI stands.</h2>
+    <p>Book a walkthrough, or request access for your firm.</p>
+    <a class="btn primary" href="index.html#contact">Request access</a>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <a class="brand wm" href="caldavera.html">Caldavera<span class="dot">.</span></a>
+    <nav><ul>
+      <li><a href="#partners">For partners</a></li>
+      <li><a href="index.html#contact">Contact</a></li>
+    </ul></nav>
+    <span class="pl"><img class="badge" src="poweredby_purelava.svg" alt="Powered by PureLava"></span>
+    <span class="legal">&copy; 2026 PureLava, Inc. &middot; caldavera.ai</span>
+  </div>
+</footer>
+
+</body>
+</html>
